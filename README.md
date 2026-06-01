@@ -266,3 +266,20 @@ That branch includes:
 ## Notes
 
 This repository is a project codebase and experiment-history snapshot. It should not contain private production data or unnecessary large model artifacts. Before public presentation or release, re-check local ignored files, report content, and repository visibility.
+
+## Handover and Reproduction
+
+Final handover documents are stored in:
+
+```text
+docs/handover/
+```
+
+Start with:
+
+```text
+docs/handover/REPRODUCTION_GUIDE.md
+docs/handover/HANDOVER_CHECKLIST.md
+```
+
+The D1-D6 deliverable mapping, hardware handover checklist, known issues, team contacts, and tutor handover script are all committed under that directory.

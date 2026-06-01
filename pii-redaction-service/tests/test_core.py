@@ -1,4 +1,4 @@
-"""Pure-python tests for the model-agnostic core. No model loading."""
+﻿"""Pure-python tests for the model-agnostic core. No model loading."""
 from __future__ import annotations
 
 import json
@@ -876,7 +876,7 @@ def test_registry_driven_academic_geo_and_finance_text_fields() -> None:
 
 
 def test_registry_enabled_rules_reference_existing_patterns() -> None:
-    registry = json.loads((PROJECT_ROOT / "configs" / "postprocess" / "postprocess_rule_registry.json").read_text())
+    registry = json.loads((PROJECT_ROOT / "configs" / "postprocess" / "postprocess_rule_registry.json").read_text(encoding="utf-8"))
     pattern_defs = set(registry["pattern_definitions"])
     missing = {
         label: [name for name in cfg.get("patterns", []) if name not in pattern_defs]
@@ -1005,7 +1005,7 @@ def test_account_name_and_bank_name_are_not_account_numbers() -> None:
 
 
 def test_hybrid_policy_declares_all_postprocess_flags() -> None:
-    policy = json.loads((PROJECT_ROOT / "configs" / "policies" / "hybrid-80class-v2-4b.json").read_text())
+    policy = json.loads((PROJECT_ROOT / "configs" / "policies" / "hybrid-80class-v2-4b.json").read_text(encoding="utf-8"))
     assert policy["postprocess"] == {
         "drop_common_hard_negatives": True,
         "normalize_contextual_labels": True,
@@ -1274,7 +1274,7 @@ def test_vehicle_context_conflicts_follow_hybrid_policy() -> None:
     assert [(s.type, s.value, s.confidence) for s in cleaned] == [("VEHICLE_ID", "VIC987XYZ", 0.8)]
     assert "vehicle_context_label_conflict" in cleaned[0].postprocess
 
-    policy = json.loads((PROJECT_ROOT / "configs" / "policies" / "hybrid-80class-v2-4b.json").read_text())
+    policy = json.loads((PROJECT_ROOT / "configs" / "policies" / "hybrid-80class-v2-4b.json").read_text(encoding="utf-8"))
     decided = apply_policy(cleaned, policy)
     assert [(s.type, s.decision) for s in decided] == [("VEHICLE_ID", "AUTO_REDACT")]
 
@@ -1418,7 +1418,7 @@ def test_safe_postprocess_drops_common_hard_negative_false_positives() -> None:
 
 
 def test_safe_postprocess_drops_operational_email_ip_and_phone_false_positives() -> None:
-    email_text = "Automated ping from donotreply+ND2BR8HU@mail.internal-crm.net — no action required, diagnostics only."
+    email_text = "Automated ping from donotreply+ND2BR8HU@mail.internal-crm.net 鈥?no action required, diagnostics only."
     email_start = email_text.index("donotreply")
     email_cleaned, _ = safe_postprocess_spans(
         email_text,
@@ -1448,7 +1448,7 @@ def test_safe_postprocess_drops_operational_email_ip_and_phone_false_positives()
     )
     assert ip_cleaned == []
 
-    phone_text = "The customer line is 1800 968 207 — it's the general enquiries queue, not a direct dial."
+    phone_text = "The customer line is 1800 968 207 鈥?it's the general enquiries queue, not a direct dial."
     phone_start = phone_text.index("1800 968 207")
     phone_cleaned, _ = safe_postprocess_spans(
         phone_text,
@@ -1885,22 +1885,22 @@ def test_build_response_masks_configured_review_types_in_redacted_text() -> None
 
 
 def test_backend_configs_use_schema_types() -> None:
-    schema = json.loads((PROJECT_ROOT / "schemas" / "redaction-output-v1.schema.json").read_text())
+    schema = json.loads((PROJECT_ROOT / "schemas" / "redaction-output-v1.schema.json").read_text(encoding="utf-8"))
     allowed = set(schema["$defs"]["pii_type"]["enum"])
     for path in sorted((PROJECT_ROOT / "configs" / "backends").glob("*.json")):
-        cfg = json.loads(path.read_text())
+        cfg = json.loads(path.read_text(encoding="utf-8"))
         unsupported = sorted(set(cfg["supported_types"]) - allowed)
         assert unsupported == [], f"{path.name} unsupported by schema: {unsupported[:8]}"
 
 
 def test_schema_exposes_only_actionable_decisions() -> None:
-    schema = json.loads((PROJECT_ROOT / "schemas" / "redaction-output-v1.schema.json").read_text())
+    schema = json.loads((PROJECT_ROOT / "schemas" / "redaction-output-v1.schema.json").read_text(encoding="utf-8"))
     assert schema["$defs"]["decision"]["enum"] == ["AUTO_REDACT", "REVIEW"]
     assert "HASHED_PAYMENT_CARD_NUMBER" not in schema["$defs"]["pii_type"]["enum"]
 
 
 def test_opf_clear_payment_fields_reach_auto_redact() -> None:
-    policy = json.loads((PROJECT_ROOT / "configs" / "policies" / "hybrid-80class-v2-4b.json").read_text())
+    policy = json.loads((PROJECT_ROOT / "configs" / "policies" / "hybrid-80class-v2-4b.json").read_text(encoding="utf-8"))
     spans = [
         Span(start=0, end=19, type="PAYMENT_CARD_NUMBER", value="4111 1111 1111 1111", confidence=0.985),
         Span(start=20, end=25, type="CREDIT_CARD_EXPIRY", value="08/29", confidence=0.976),
@@ -1911,7 +1911,7 @@ def test_opf_clear_payment_fields_reach_auto_redact() -> None:
 
 
 def test_opf_clear_australian_ids_reach_auto_redact() -> None:
-    policy = json.loads((PROJECT_ROOT / "configs" / "policies" / "hybrid-80class-v2-4b.json").read_text())
+    policy = json.loads((PROJECT_ROOT / "configs" / "policies" / "hybrid-80class-v2-4b.json").read_text(encoding="utf-8"))
     spans = [
         Span(start=0, end=9, type="AU_PASSPORT", value="PA1234567", confidence=0.972),
         Span(start=10, end=21, type="PASSPORT_EXPIRY", value="18/11/2030", confidence=0.95),
@@ -1971,3 +1971,4 @@ if __name__ == "__main__":
             failed += 1
             print(f"FAIL {fn.__name__}: {e}")
     sys.exit(1 if failed else 0)
+
