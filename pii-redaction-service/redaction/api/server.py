@@ -21,11 +21,12 @@ from __future__ import annotations
 import json
 import os
 import time
+import traceback
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from ..backends import RedactionBackend, build_backend_from_path
@@ -74,6 +75,19 @@ def _load_examples(path: Path | None) -> list[dict[str, str]]:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def _expose_errors() -> bool:
+    return os.getenv("WRAPPER_EXPOSE_ERRORS", "1").strip().lower() not in {"0", "false", "no", "off"}
+
+
+def _http_error_from_exception(exc: Exception) -> HTTPException:
+    tb = traceback.format_exc()
+    print(f"[redaction] inference failed:\n{tb}", flush=True)
+    detail = str(exc) or exc.__class__.__name__
+    if _expose_errors():
+        detail = f"{exc.__class__.__name__}: {detail}"
+    return HTTPException(status_code=500, detail=detail)
+
+
 def _build_payload(
     *,
     text: str,
@@ -82,24 +96,29 @@ def _build_payload(
     started: float,
     backend_label: str,
 ) -> dict[str, Any]:
-    text = normalize_text(text)
-    spans, diag = backend.detect_spans(text)
-    spans, post_warnings = safe_postprocess_spans(text, spans, policy)
-    spans = apply_policy(spans, policy)
-    payload = build_response(
-        text=text, spans=spans, policy=policy,
-        raw_offset_mapping_applied=bool(diag.get("raw_offset_mapping_applied", False)),
-        warnings=[*diag.get("warnings", []), *post_warnings],
-        extra_metadata={
-            "backend_name": backend.name,
-            "backend_route": backend_label,
-            "latency_ms": round((time.perf_counter() - started) * 1000, 1),
-            "input_length": len(text),
-        },
-    )
-    # Keep source text in payload so the UI can render highlighted spans reliably.
-    payload["input_text"] = text
-    return payload
+    try:
+        text = normalize_text(text)
+        spans, diag = backend.detect_spans(text)
+        spans, post_warnings = safe_postprocess_spans(text, spans, policy)
+        spans = apply_policy(spans, policy)
+        payload = build_response(
+            text=text, spans=spans, policy=policy,
+            raw_offset_mapping_applied=bool(diag.get("raw_offset_mapping_applied", False)),
+            warnings=[*diag.get("warnings", []), *post_warnings],
+            extra_metadata={
+                "backend_name": backend.name,
+                "backend_route": backend_label,
+                "latency_ms": round((time.perf_counter() - started) * 1000, 1),
+                "input_length": len(text),
+            },
+        )
+        # Keep source text in payload so the UI can render highlighted spans reliably.
+        payload["input_text"] = text
+        return payload
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise _http_error_from_exception(exc) from exc
 
 
 def create_app(
@@ -139,6 +158,20 @@ def create_app(
     max_text_chars = int(os.getenv("WRAPPER_MAX_TEXT_CHARS", "3000"))
 
     app = FastAPI(title="PII Redaction Service", version="1.0.0")
+
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        if isinstance(exc, HTTPException):
+            detail = exc.detail
+            if not isinstance(detail, str):
+                detail = json.dumps(detail, ensure_ascii=False)
+            return JSONResponse(status_code=exc.status_code, content={"detail": detail})
+        tb = traceback.format_exc()
+        print(f"[redaction] unhandled error on {request.url.path}:\n{tb}", flush=True)
+        detail = str(exc) or exc.__class__.__name__
+        if _expose_errors():
+            detail = f"{exc.__class__.__name__}: {detail}"
+        return JSONResponse(status_code=500, content={"detail": detail})
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> str:
