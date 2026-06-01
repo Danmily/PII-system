@@ -8,20 +8,11 @@ The repository is the single source of truth. Anything only in a personal drive,
 
 The demo slide deck (PDF or PPTX) must be committed to the repository before the final tag.
 
-Expected path:
+Committed location:
 
 ```text
-docs/final_demo_slides.pdf
+slides/final pre slides (short ver).pptx
 ```
-
-To add and commit:
-
-```bash
-git add docs/final_demo_slides.pdf
-git commit -m "Add final demo slide deck"
-```
-
-TODO: The slides file is currently not yet committed. Add the file to `docs/` and commit before applying the `final-submission` tag.
 
 ## Team Contact Details
 

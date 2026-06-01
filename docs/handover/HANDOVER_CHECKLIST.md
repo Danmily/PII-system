@@ -70,7 +70,7 @@ Use this file during the final tutor/supervisor review. Mark completed items wit
 
 ## Common Items
 
-- [ ] Final demo slide deck committed — TODO: add `docs/final_demo_slides.pdf` and commit (file exists, not yet committed)
-- [ ] Team contact details completed — partial: names and SIDs committed; TODO: fill in UniKeys and emails in `team_contacts.md`
+- [x] Final demo slide deck committed — `slides/final pre slides (short ver).pptx`
+- [x] Team contact details completed — all 8 members with SID, UniKey, and email in `team_contacts.md`
 - [x] Outstanding bugs and known issues listed in `known_issues.md`
 - [x] Spec changes recorded at high level in `common_items.md`
